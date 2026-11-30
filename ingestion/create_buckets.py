@@ -1,4 +1,4 @@
-﻿"""Create the medallion buckets. Safe to run many times."""
+"""Create the medallion buckets. Safe to run many times."""
 from minio_client import get_client
 
 BUCKETS = ["bronze", "silver", "gold"]

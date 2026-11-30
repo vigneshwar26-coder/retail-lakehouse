@@ -1,4 +1,4 @@
-﻿-- Data-quality WARNING (not a failure): delivered orders should have a delivery date
+-- Data-quality WARNING (not a failure): delivered orders should have a delivery date
 {{ config(severity='warn') }}
 select order_id
 from {{ ref('fact_orders') }}

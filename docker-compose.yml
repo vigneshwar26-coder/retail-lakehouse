@@ -4,8 +4,8 @@ services:
     container_name: minio
     command: server /data --console-address ":9001"
     ports:
-      - "9000:9000"
-      - "9001:9001"
+      - "9000:9000"   # S3 API
+      - "9001:9001"   # Web console
     environment:
       MINIO_ROOT_USER: ${MINIO_ROOT_USER}
       MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
@@ -13,5 +13,29 @@ services:
       - minio_data:/data
     restart: unless-stopped
 
+  airflow:
+    build: ./airflow
+    image: retail-lakehouse-airflow:latest
+    container_name: airflow
+    command: standalone
+    depends_on:
+      - minio
+    ports:
+      - "8080:8080"   # Airflow UI
+    environment:
+      AIRFLOW__CORE__LOAD_EXAMPLES: "False"
+      AIRFLOW__CORE__DAGS_FOLDER: /opt/project/airflow/dags
+      AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_ALL_ADMINS: "True"   # local dev only: no login
+      AIRFLOW__DAG_PROCESSOR__REFRESH_INTERVAL: "30"           # pick up DAG edits quickly
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+      MINIO_ENDPOINT: minio:9000      # inside Docker, MinIO is reached by service name
+      SPARK_DRIVER_MEMORY: 2g
+    volumes:
+      - .:/opt/project                # your project code, live
+      - airflow_home:/opt/airflow     # Airflow's database + logs survive restarts
+    restart: unless-stopped
+
 volumes:
   minio_data:
+  airflow_home:

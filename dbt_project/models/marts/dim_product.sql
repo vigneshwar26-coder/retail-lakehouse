@@ -1,4 +1,4 @@
-﻿select
+select
     {{ dbt_utils.generate_surrogate_key(['product_id']) }} as product_key,
     product_id,
     category_name,

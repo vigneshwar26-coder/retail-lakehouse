@@ -1,4 +1,4 @@
-﻿"""Shared MinIO connection. Settings come from the .env file."""
+"""Shared MinIO connection. Settings come from the .env file."""
 import os
 
 from dotenv import load_dotenv

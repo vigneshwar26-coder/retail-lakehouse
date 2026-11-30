@@ -1,4 +1,4 @@
-﻿select
+select
     order_id,
     customer_id,
     order_status,

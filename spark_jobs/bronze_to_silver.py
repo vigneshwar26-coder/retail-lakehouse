@@ -1,4 +1,4 @@
-﻿"""Bronze -> Silver: clean, type, validate and dedupe the Olist tables.
+"""Bronze -> Silver: clean, type, validate and dedupe the Olist tables.
 
 Reads raw CSVs : s3a://bronze/olist/<table>/ingest_date=<date>/
 Writes Delta   : s3a://silver/<table>

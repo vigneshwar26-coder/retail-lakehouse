@@ -32,3 +32,6 @@ logs/
 .vscode/
 Thumbs.db
 warehouse/exports/
+monitoring/*.jsonl
+monitoring/*.jsonl
+monitoring/*.jsonl

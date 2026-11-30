@@ -1,4 +1,4 @@
-﻿# Silver cleaning rules (from raw profiling)
+# Silver cleaning rules (from raw profiling)
 
 Source: quality/raw_profile.md
 

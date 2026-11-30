@@ -1,4 +1,4 @@
-﻿"""Publish the Gold marts as Parquet so BI tools never lock the warehouse file.
+"""Publish the Gold marts as Parquet so BI tools never lock the warehouse file.
 
   warehouse/exports/<table>.parquet  -> Power BI Desktop (Get Data > Parquet)
   s3://gold/<table>.parquet          -> any S3-capable tool (Metabase, DuckDB, Spark)

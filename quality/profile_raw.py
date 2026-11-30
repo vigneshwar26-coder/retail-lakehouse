@@ -1,4 +1,4 @@
-﻿"""Profile the raw Olist CSVs: row counts, nulls, keys and table links.
+"""Profile the raw Olist CSVs: row counts, nulls, keys and table links.
 
 The findings decide the cleaning rules for the Silver layer.
 Run from the project folder:  python quality/profile_raw.py

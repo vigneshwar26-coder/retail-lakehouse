@@ -1,4 +1,4 @@
-﻿select
+select
     {{ dbt_utils.generate_surrogate_key(['s.seller_id']) }} as seller_key,
     s.seller_id,
     s.zip_code_prefix,

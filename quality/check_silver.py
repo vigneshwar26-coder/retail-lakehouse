@@ -1,4 +1,4 @@
-﻿"""Read the Silver Delta tables from MinIO with DuckDB (no Spark needed).
+"""Read the Silver Delta tables from MinIO with DuckDB (no Spark needed).
 
 Used as a reconciliation check, and proves dbt + DuckDB can read Silver.
 Run:  python quality/check_silver.py

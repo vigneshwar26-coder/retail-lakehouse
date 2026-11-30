@@ -1,4 +1,4 @@
-﻿"""Check that Spark + Delta + MinIO work together before writing the real job."""
+"""Check that Spark + Delta + MinIO work together before writing the real job."""
 from utils import get_spark
 
 spark = get_spark("smoke_test")

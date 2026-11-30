@@ -1,4 +1,4 @@
-﻿select
+select
     order_id,
     payment_sequential,
     payment_type,

@@ -1,4 +1,4 @@
-﻿"""Write one audit record per pipeline run into the DuckDB warehouse (schema: audit).
+"""Write one audit record per pipeline run into the DuckDB warehouse (schema: audit).
 
 Reads   monitoring/last_silver_run.json      (Spark job summary)
         dbt_project/target/run_results.json  (results of the latest dbt command)

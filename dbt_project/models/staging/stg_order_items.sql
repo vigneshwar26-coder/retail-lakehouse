@@ -1,4 +1,4 @@
-﻿select
+select
     order_id,
     order_item_id,
     product_id,

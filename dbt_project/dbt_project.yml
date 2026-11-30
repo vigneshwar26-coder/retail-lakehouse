@@ -1,4 +1,4 @@
-﻿name: retail_lakehouse
+name: retail_lakehouse
 version: "1.0.0"
 config-version: 2
 profile: retail_lakehouse

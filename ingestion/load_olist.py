@@ -1,4 +1,4 @@
-﻿"""Upload the raw Olist CSVs from raw_data/ into the MinIO bronze bucket.
+"""Upload the raw Olist CSVs from raw_data/ into the MinIO bronze bucket.
 
 Layout: bronze/olist/<table>/ingest_date=YYYY-MM-DD/<file>.csv
 Run:    python ingestion/load_olist.py                          (today)

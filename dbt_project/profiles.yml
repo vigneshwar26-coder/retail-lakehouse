@@ -1,4 +1,4 @@
-﻿retail_lakehouse:
+retail_lakehouse:
   target: dev
   outputs:
     dev:

@@ -1,4 +1,4 @@
-﻿-- One row per calendar day. Runs to one year after today so new "live" orders always find their date.
+-- One row per calendar day. Runs to one year after today so new "live" orders always find their date.
 with days as (
     select cast(range as date) as date_day
     from range(date '2016-01-01', current_date + interval 366 day, interval 1 day)

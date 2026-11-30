@@ -1,4 +1,4 @@
-﻿-- SCD Type 2: one row per customer per address version.
+-- SCD Type 2: one row per customer per address version.
 select
     {{ dbt_utils.generate_surrogate_key(['customer_unique_id', 'dbt_valid_from']) }} as customer_version_key,
     {{ dbt_utils.generate_surrogate_key(['customer_unique_id']) }}                   as customer_key,

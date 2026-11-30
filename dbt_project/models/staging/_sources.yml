@@ -1,4 +1,4 @@
-﻿version: 2
+version: 2
 
 sources:
   - name: silver
@@ -32,3 +32,10 @@ sources:
         columns:
           - name: order_id
             data_tests: [unique, not_null]
+      - name: fx_rates
+        description: "Daily FX rates from the Frankfurter API (1 BRL = rate x quote currency)."
+        columns:
+          - name: rate_date
+            data_tests: [not_null]
+          - name: rate
+            data_tests: [not_null]

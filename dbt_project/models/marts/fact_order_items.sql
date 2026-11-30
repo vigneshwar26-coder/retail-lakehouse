@@ -1,4 +1,4 @@
-﻿-- Grain: one row per order item. INCREMENTAL: only new/recent orders are processed each run.
+-- Grain: one row per order item. INCREMENTAL: only new/recent orders are processed each run.
 {{
     config(
         materialized='incremental',

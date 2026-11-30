@@ -1,4 +1,4 @@
-﻿-- One row per real customer: current address (from latest order) + order stats.
+-- One row per real customer: current address (from latest order) + order stats.
 -- Used by dim_customer (current view) AND the SCD2 snapshot (history).
 with customer_orders as (
     select

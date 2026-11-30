@@ -1,4 +1,4 @@
-﻿{% snapshot customer_address_snapshot %}
+{% snapshot customer_address_snapshot %}
 {{
     config(
         target_schema='snapshots',

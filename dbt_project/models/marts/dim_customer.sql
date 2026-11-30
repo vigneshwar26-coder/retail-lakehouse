@@ -1,4 +1,4 @@
-﻿-- Current view of each customer (SCD Type 1). For history, use dim_customer_scd2.
+-- Current view of each customer (SCD Type 1). For history, use dim_customer_scd2.
 select
     {{ dbt_utils.generate_surrogate_key(['c.customer_unique_id']) }} as customer_key,
     c.customer_unique_id,

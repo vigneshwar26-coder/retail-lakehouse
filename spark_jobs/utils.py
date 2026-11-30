@@ -1,4 +1,4 @@
-﻿"""Shared Spark helper: builds a Spark session that reads/writes Delta tables in MinIO (S3A)."""
+"""Shared Spark helper: builds a Spark session that reads/writes Delta tables in MinIO (S3A)."""
 import os
 import sys
 
