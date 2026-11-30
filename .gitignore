@@ -36,3 +36,4 @@ monitoring/*.jsonl
 monitoring/*.jsonl
 monitoring/*.jsonl
 data/processed/
+venv_gx/
