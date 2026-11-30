@@ -1,8 +1,12 @@
-"""Bronze -> Silver: clean, type, validate and dedupe the Olist tables.
+"""Bronze -> Silver: clean, type, validate and dedupe the Olist tables (+ live order batches).
 
-Reads raw CSVs : s3a://bronze/olist/<table>/ingest_date=<date>/
+Reads raw CSVs : s3a://bronze/olist/<table>/ingest_date=<date>/      (full snapshot)
+                 s3a://bronze/live/<table>/ingest_date<=<date>/       (all live batches so far)
 Writes Delta   : s3a://silver/<table>
 Bad rows       : s3a://silver/_quarantine/<table>  (with _reject_reason)
+
+Silver and quarantine are fully recomputed from Bronze on every run, so re-runs
+and backfills are idempotent.
 
 Run from the project folder:
     python spark_jobs/bronze_to_silver.py                        # latest bronze load
@@ -13,48 +17,72 @@ import json
 from datetime import datetime, timezone
 from pathlib import Path
 
-from delta.tables import DeltaTable
 from pyspark.sql import DataFrame, SparkSession, Window
 from pyspark.sql import functions as F
 
 from utils import get_spark
 
 BRONZE = "s3a://bronze/olist"
+LIVE = "s3a://bronze/live"
 SILVER = "s3a://silver"
 QUARANTINE = f"{SILVER}/_quarantine"
 TS_FORMAT = "yyyy-MM-dd HH:mm:ss"
 KEEP_META = {"_ingest_date", "_source_file", "_reject_reason"}
 ORDER_STATUSES = ["created", "approved", "invoiced", "processing",
                   "shipped", "delivered", "canceled", "unavailable"]
+LIVE_TABLES = ["customers", "orders", "order_items", "order_payments"]
 
 
 # ----------------------------------------------------------------- helpers
 
+def _fs_path(spark: SparkSession, path: str):
+    jvm = spark.sparkContext._jvm
+    p = jvm.org.apache.hadoop.fs.Path(path)
+    return p, p.getFileSystem(spark.sparkContext._jsc.hadoopConfiguration())
+
+
 def latest_ingest_date(spark: SparkSession) -> str:
     """Newest ingest_date=YYYY-MM-DD folder under bronze/olist/orders."""
-    jvm = spark.sparkContext._jvm
-    path = jvm.org.apache.hadoop.fs.Path(f"{BRONZE}/orders/")
-    fs = path.getFileSystem(spark.sparkContext._jsc.hadoopConfiguration())
+    p, fs = _fs_path(spark, f"{BRONZE}/orders/")
     dates = [s.getPath().getName().split("=", 1)[1]
-             for s in fs.listStatus(path)
+             for s in fs.listStatus(p)
              if s.getPath().getName().startswith("ingest_date=")]
     if not dates:
         raise SystemExit("No bronze loads found. Run ingestion/load_olist.py first.")
     return max(dates)
 
 
-def read_bronze(spark: SparkSession, table: str, ingest_date: str) -> DataFrame:
-    """Read one raw table as all-text columns, trimmed, blanks -> NULL, plus lineage columns."""
-    df = (spark.read
-          .option("header", True)
-          .option("multiLine", True)   # review comments contain line breaks
-          .option("escape", '"')       # quotes inside text are written as ""
-          .csv(f"{BRONZE}/{table}/ingest_date={ingest_date}/"))
+def _clean_text(df: DataFrame) -> DataFrame:
     for c, t in df.dtypes:
         if t == "string":
             df = df.withColumn(c, F.when(F.trim(c) == "", None).otherwise(F.trim(c)))
+    return df
+
+
+def _csv_reader(spark: SparkSession):
+    return (spark.read
+            .option("header", True)
+            .option("multiLine", True)   # review comments contain line breaks
+            .option("escape", '"'))      # quotes inside text are written as ""
+
+
+def read_bronze(spark: SparkSession, table: str, ingest_date: str) -> DataFrame:
+    """One Olist snapshot table: all-text columns, trimmed, blanks -> NULL, plus lineage."""
+    df = _clean_text(_csv_reader(spark).csv(f"{BRONZE}/{table}/ingest_date={ingest_date}/"))
     return (df.withColumn("_ingest_date", F.lit(ingest_date).cast("date"))
               .withColumn("_source_file", F.input_file_name()))
+
+
+def read_live(spark: SparkSession, table: str, ingest_date: str):
+    """All live batches landed on or before ingest_date (None if there are none yet)."""
+    p, fs = _fs_path(spark, f"{LIVE}/{table}/")
+    if not fs.exists(p):
+        return None
+    df = (_csv_reader(spark).csv(f"{LIVE}/{table}/")
+          .withColumn("_ingest_date", F.col("ingest_date").cast("date"))
+          .drop("ingest_date")
+          .filter(F.col("_ingest_date") <= F.lit(ingest_date).cast("date")))
+    return _clean_text(df).withColumn("_source_file", F.input_file_name())
 
 
 def to_ts(col: str):
@@ -92,14 +120,11 @@ def write_table(df: DataFrame, name: str) -> None:
        .save(f"{SILVER}/{name}"))
 
 
-def write_quarantine(spark: SparkSession, bad: DataFrame, name: str, ingest_date: str) -> None:
-    """Replace only this load date's rejects, so re-runs never duplicate them."""
-    path = f"{QUARANTINE}/{name}"
-    writer = (bad.withColumn("_quarantined_at", F.current_timestamp())
-                 .write.format("delta").mode("overwrite").partitionBy("_ingest_date"))
-    if DeltaTable.isDeltaTable(spark, path):
-        writer = writer.option("replaceWhere", f"_ingest_date = '{ingest_date}'")
-    writer.save(path)
+def write_quarantine(bad: DataFrame, name: str) -> None:
+    """Quarantine is recomputed with Silver on every run, so a full overwrite is idempotent."""
+    (bad.withColumn("_quarantined_at", F.current_timestamp())
+        .write.format("delta").mode("overwrite").option("overwriteSchema", "true")
+        .partitionBy("_ingest_date").save(f"{QUARANTINE}/{name}"))
 
 
 # ----------------------------------------------------------------- tables
@@ -257,12 +282,20 @@ def main() -> None:
     tables = ["customers", "sellers", "products", "product_category_name_translation",
               "geolocation", "orders", "order_items", "order_payments", "order_reviews"]
     raw = {t: read_bronze(spark, t, ingest_date) for t in tables}
+
+    # Add the live order batches (same columns, same rules)
+    for t in LIVE_TABLES:
+        live = read_live(spark, t, ingest_date)
+        if live is not None:
+            raw[t] = raw[t].unionByName(live, allowMissingColumns=True)
+            print(f"  + live batches included for {t}")
+
     results = []
 
     def publish(name: str, good: DataFrame, bad: DataFrame) -> DataFrame:
         rows_in, rows_out, rows_bad = raw[name].count(), good.count(), bad.count()
         write_table(good, name)
-        write_quarantine(spark, bad, name, ingest_date)
+        write_quarantine(bad, name)
         results.append({"table": name, "rows_in": rows_in, "rows_out": rows_out,
                         "quarantined": rows_bad,
                         "deduped_or_merged": rows_in - rows_out - rows_bad})

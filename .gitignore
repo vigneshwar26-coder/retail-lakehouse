@@ -35,3 +35,4 @@ warehouse/exports/
 monitoring/*.jsonl
 monitoring/*.jsonl
 monitoring/*.jsonl
+data/processed/
