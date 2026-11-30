@@ -1,0 +1,29 @@
+# Python
+venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# Secrets (passwords, keys) - never commit
+.env
+
+# Data - too big / licensed, lives in MinIO instead
+raw_data/
+minio_data/
+data/incoming/*
+!data/incoming/.gitkeep
+
+# dbt + DuckDB build outputs
+dbt_project/target/
+dbt_project/logs/
+dbt_project/dbt_packages/
+*.duckdb
+*.duckdb.wal
+
+# Airflow logs
+airflow/logs/
+logs/
+
+# Editor / OS
+.vscode/
+Thumbs.db
