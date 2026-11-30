@@ -1,0 +1,79 @@
+﻿version: 2
+
+models:
+  - name: dim_date
+    description: "One row per calendar day, from 2016 to one year after today."
+    columns:
+      - name: date_key
+        description: "Date as a YYYYMMDD integer."
+        data_tests: [unique, not_null]
+
+  - name: dim_customer
+    description: "One row per real customer (customer_unique_id). Address is taken from the most recent order."
+    columns:
+      - name: customer_key
+        description: "Surrogate key (hash of customer_unique_id)."
+        data_tests: [unique, not_null]
+      - name: customer_unique_id
+        data_tests: [unique, not_null]
+
+  - name: dim_product
+    description: "One row per product, with English category name."
+    columns:
+      - name: product_key
+        data_tests: [unique, not_null]
+
+  - name: dim_seller
+    description: "One row per seller, with location."
+    columns:
+      - name: seller_key
+        data_tests: [unique, not_null]
+
+  - name: fact_orders
+    description: "Grain: one row per order. Order value, payment, delivery and review measures."
+    columns:
+      - name: order_id
+        data_tests: [unique, not_null]
+      - name: customer_key
+        data_tests:
+          - not_null
+          - relationships:
+              to: ref('dim_customer')
+              field: customer_key
+      - name: order_date_key
+        data_tests:
+          - relationships:
+              to: ref('dim_date')
+              field: date_key
+      - name: order_status
+        data_tests:
+          - accepted_values:
+              values: [created, approved, invoiced, processing, shipped, delivered, canceled, unavailable]
+      - name: is_revenue_order
+        description: "False for canceled and unavailable orders; use this to filter revenue."
+
+  - name: fact_order_items
+    description: "Grain: one row per item in an order (order_id + order_item_id)."
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns: [order_id, order_item_id]
+    columns:
+      - name: order_id
+        data_tests:
+          - relationships:
+              to: ref('fact_orders')
+              field: order_id
+      - name: product_key
+        data_tests:
+          - relationships:
+              to: ref('dim_product')
+              field: product_key
+      - name: seller_key
+        data_tests:
+          - relationships:
+              to: ref('dim_seller')
+              field: seller_key
+      - name: price
+        data_tests:
+          - dbt_utils.expression_is_true:
+              expression: "> 0"
