@@ -31,3 +31,4 @@ logs/
 # Editor / OS
 .vscode/
 Thumbs.db
+warehouse/exports/

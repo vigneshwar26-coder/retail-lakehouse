@@ -1,7 +1,10 @@
 ﻿"""Upload the raw Olist CSVs from raw_data/ into the MinIO bronze bucket.
 
 Layout: bronze/olist/<table>/ingest_date=YYYY-MM-DD/<file>.csv
+Run:    python ingestion/load_olist.py                          (today)
+        python ingestion/load_olist.py --ingest-date 2026-11-28 (backfill a day)
 """
+import argparse
 from datetime import date
 from pathlib import Path
 
@@ -22,25 +25,26 @@ def table_name(file: Path) -> str:
 
 
 def main() -> None:
-    client = get_client()
-    ingest_date = date.today().isoformat()
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--ingest-date", default=date.today().isoformat(),
+                        help="Load date folder to write to (YYYY-MM-DD)")
+    ingest_date = parser.parse_args().ingest_date
 
     files = sorted(RAW_DIR.glob("*.csv"))
     if not files:
         raise SystemExit(f"No CSV files found in {RAW_DIR.resolve()}")
 
+    client = get_client()
     for f in files:
         key = f"olist/{table_name(f)}/ingest_date={ingest_date}/{f.name}"
         client.fput_object(BUCKET, key, str(f), content_type="text/csv")
-        size_mb = f.stat().st_size / 1_000_000
-        print(f"uploaded {f.name:<45} {size_mb:6.1f} MB -> {key}")
+        print(f"uploaded {f.name:<45} {f.stat().st_size / 1_000_000:6.1f} MB -> {key}")
 
-    todays = [
-        o.object_name
-        for o in client.list_objects(BUCKET, prefix="olist/", recursive=True)
-        if f"ingest_date={ingest_date}" in o.object_name
-    ]
-    print(f"\n{len(todays)} files in {BUCKET}/olist/ for ingest_date={ingest_date}")
+    loaded = [o for o in client.list_objects(BUCKET, prefix="olist/", recursive=True)
+              if f"ingest_date={ingest_date}" in o.object_name]
+    print(f"\n{len(loaded)} files in {BUCKET}/olist/ for ingest_date={ingest_date}")
+    if len(loaded) != len(files):
+        raise SystemExit("Upload count mismatch - failing so Airflow retries")
 
 
 if __name__ == "__main__":

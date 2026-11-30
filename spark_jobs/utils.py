@@ -39,7 +39,7 @@ def get_spark(app_name: str) -> SparkSession:
                 "org.apache.hadoop.fs.s3a.SimpleAWSCredentialsProvider")
         # Small-laptop tuning
         .config("spark.sql.shuffle.partitions", "8")
-        .config("spark.driver.memory", "4g")
+        .config("spark.driver.memory", os.getenv("SPARK_DRIVER_MEMORY", "4g"))
         # Keep timestamps exactly as in the source (no shift to IST)
         .config("spark.sql.session.timeZone", "UTC")
     )
