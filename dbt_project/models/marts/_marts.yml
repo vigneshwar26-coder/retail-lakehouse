@@ -77,3 +77,12 @@ models:
         data_tests:
           - dbt_utils.expression_is_true:
               expression: "> 0"
+
+  - name: dim_customer_scd2
+    description: "SCD Type 2 customer address history, built from the customer_address_snapshot."
+    columns:
+      - name: customer_version_key
+        description: "One key per customer per address version."
+        data_tests: [unique, not_null]
+      - name: is_current
+        description: "True for the active address version."

@@ -1,4 +1,12 @@
-﻿-- Grain: one row per order item (order_id + order_item_id)
+﻿-- Grain: one row per order item. INCREMENTAL: only new/recent orders are processed each run.
+{{
+    config(
+        materialized='incremental',
+        unique_key=['order_id', 'order_item_id'],
+        incremental_strategy='delete+insert',
+        on_schema_change='append_new_columns'
+    )
+}}
 with items as (
     select * from {{ ref('stg_order_items') }}
 ),
@@ -21,7 +29,12 @@ select
     i.shipping_limit_at,
     i.price,
     i.freight_value,
-    i.price + i.freight_value as item_total
+    i.price + i.freight_value as item_total,
+    current_timestamp         as _dbt_loaded_at
 from items i
 join orders o    on o.order_id = i.order_id
 join customers c on c.customer_id = o.customer_id
+{% if is_incremental() %}
+-- Only orders newer than what we already have, minus a 3-day safety window for late data
+where o.purchased_at >= (select max(purchased_at) - interval 3 day from {{ this }})
+{% endif %}
