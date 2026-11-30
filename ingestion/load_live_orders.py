@@ -22,7 +22,7 @@ def main() -> None:
     p.add_argument("--ingest-date", default=date.today().isoformat())
     d = p.parse_args().ingest_date
 
-    batches = sorted(b for b in INCOMING.iterdir() if b.is_dir()) if INCOMING.exists() else []
+    batches = sorted(b for b in INCOMING.iterdir() if b.is_dir() and b.name.startswith("batch_" + d.replace("-", "") + "_")) if INCOMING.exists() else []
     if not batches:
         print("No new live-order batches in data/incoming - nothing to load.")
         return

@@ -133,7 +133,7 @@ def main() -> None:
             "payment_value": f"{value:.2f}",
         })
 
-    batch = f"batch_{datetime.now():%Y%m%d_%H%M%S}"
+    batch = f"batch_{day:%Y%m%d}_{datetime.now():%H%M%S%f}"
     out = OUT / batch
     out.mkdir(parents=True, exist_ok=True)
     for name, rows in [("customers", cust_rows), ("orders", order_rows),

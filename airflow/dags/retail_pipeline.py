@@ -54,7 +54,7 @@ def alert_on_failure(context) -> None:
 
 
 default_args = {
-    "owner": "data-engineering",
+    "owner": "data-engineering", "pool": "warehouse",
     "retries": 2,
     "retry_delay": timedelta(minutes=1),
     "retry_exponential_backoff": True,
