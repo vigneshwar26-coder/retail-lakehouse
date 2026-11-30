@@ -4,7 +4,7 @@ __pycache__/
 *.pyc
 .ipynb_checkpoints/
 
-# Secrets (passwords, keys) - never commit
+# Secrets - never commit
 .env
 
 # Data - too big / licensed, lives in MinIO instead
@@ -13,14 +13,18 @@ minio_data/
 data/incoming/*
 !data/incoming/.gitkeep
 
-# dbt + DuckDB build outputs
-dbt_project/target/
-dbt_project/logs/
-dbt_project/dbt_packages/
+# Generated outputs
+monitoring/*.json
 *.duckdb
 *.duckdb.wal
 
-# Airflow logs
+# dbt
+dbt_project/target/
+dbt_project/logs/
+dbt_project/dbt_packages/
+dbt_project/.user.yml
+
+# Airflow / logs
 airflow/logs/
 logs/
 

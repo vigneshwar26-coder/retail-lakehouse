@@ -1,0 +1,4 @@
+# Store all text files with Linux line endings (they run in Linux containers)
+* text=auto eol=lf
+*.png binary
+*.jpg binary
